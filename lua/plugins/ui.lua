@@ -49,12 +49,6 @@ return {
     event = "VeryLazy",
     opts = function(_, opts)
       local icons = LazyVim.config.icons
-      local copilot_icons = {
-        Error = { " ", "DiagnosticError" },
-        Inactive = { " ", "MsgArea" },
-        Warning = { " ", "DiagnosticWarn" },
-        Normal = { LazyVim.config.icons.kinds.Copilot, "Special" },
-      }
 
       opts.options = {
         component_separators = { left = "", right = "" },
@@ -75,20 +69,13 @@ return {
       }
 
       opts.sections.lualine_x = {
-        {
-          function()
-            local status = require("sidekick.status").get()
-            return status and vim.tbl_get(copilot_icons, status.kind, 1)
-          end,
-          cond = function()
-            return require("sidekick.status").get() ~= nil
-          end,
-          color = function()
-            local status = require("sidekick.status").get()
-            local hl = status and (status.busy and "DiagnosticWarn" or vim.tbl_get(copilot_icons, status.kind, 2))
-            return { fg = Snacks.util.color(hl) }
-          end,
-        },
+        LazyVim.lualine.status(icons.kinds.Copilot, function()
+          local clients = package.loaded["copilot"] and vim.lsp.get_clients({ name = "copilot", bufnr = 0 }) or {}
+          if #clients > 0 then
+            local status = require("copilot.status").data.status
+            return (status == "InProgress" and "pending") or (status == "Warning" and "error") or "ok"
+          end
+        end),
         {
           function()
             return require("noice").api.status.command.get()

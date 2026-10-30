@@ -2,6 +2,10 @@ vim.g.suggestion_provider = "copilot"
 
 local suggestion_provider = vim.g.suggestion_provider
 
+local in_herdr = vim.env.HERDR_ENV == "1"
+-- Prefer Herdr if both markers are inherited from nested terminal sessions.
+local in_rex = not in_herdr and vim.env.REX_SESSION ~= nil and vim.env.REX_SESSION ~= ""
+
 local disabled_filetypes = {
   "bigfile",
   "snacks_input",
@@ -103,22 +107,17 @@ local function setup_minuet_ai_accept()
 end
 
 local function copilot_nes_jump_or_apply()
-  local ok, nes_api = pcall(require, "copilot.nes.api")
-
-  if not ok then
+  if not vim.b.nes_state then
     return false
   end
 
-  local ok_jump, jumped = pcall(nes_api.nes_walk_cursor_start_edit)
-
-  if ok_jump and jumped then
+  local nes_api = require("copilot.nes.api")
+  if nes_api.nes_walk_cursor_start_edit() then
     return true
   end
 
-  local ok_apply, applied = pcall(nes_api.nes_apply_pending_nes)
-
-  if ok_apply and applied then
-    pcall(nes_api.nes_walk_cursor_end_edit)
+  if nes_api.nes_apply_pending_nes() then
+    nes_api.nes_walk_cursor_end_edit()
     return true
   end
 
@@ -137,25 +136,18 @@ return {
   {
     "zbirenbaum/copilot.lua",
     enabled = suggestion_provider == "copilot",
-    dependencies = {
-      {
-        "copilotlsp-nvim/copilot-lsp",
-        -- init = function()
-        --   vim.g.copilot_nes_debounce = 500
-        -- end,
-      },
-    },
-    -- init = setup_copilot_ai_nes,
+    dependencies = { "copilotlsp-nvim/copilot-lsp" },
+    init = setup_copilot_ai_nes,
     keys = {
-      -- {
-      --   "<tab>",
-      --   function()
-      --     return copilot_nes_jump_or_apply() and "" or "<tab>"
-      --   end,
-      --   mode = { "n" },
-      --   expr = true,
-      --   desc = "Goto/Apply Next Edit Suggestion",
-      -- },
+      {
+        "<tab>",
+        function()
+          return copilot_nes_jump_or_apply() and "" or "<tab>"
+        end,
+        mode = "n",
+        expr = true,
+        desc = "Goto/Apply Next Edit Suggestion",
+      },
     },
     opts = function(_, opts)
       opts.suggestion = vim.tbl_deep_extend("force", opts.suggestion or {}, {
@@ -167,33 +159,15 @@ return {
       opts.should_attach = function(_, bufname)
         return not is_disabled_path(bufname)
       end
-      -- opts.nes = vim.tbl_deep_extend("force", opts.nes or {}, {
-      --   enabled = true,
-      --   auto_trigger = true,
-      --   keymap = {
-      --     accept_and_goto = false,
-      --     accept = false,
-      --     dismiss = false,
-      --   },
-      -- })
-    end,
-  },
-  {
-    -- "folke/sidekick.nvim",
-    "rmarganti/sidekick.nvim",
-    branch = "herdr",
-    version = false,
-    opts = function(_, opts)
-      opts = opts or {}
       opts.nes = vim.tbl_deep_extend("force", opts.nes or {}, {
         enabled = true,
+        auto_trigger = true,
+        keymap = {
+          accept_and_goto = false,
+          accept = false,
+          dismiss = "<Esc>",
+        },
       })
-
-      -- if suggestion_provider == "copilot" then
-      --   setup_copilot_ai_nes()
-      -- end
-
-      return opts
     end,
   },
   {
@@ -248,6 +222,39 @@ return {
           stream = true,
         },
       },
+    },
+  },
+  {
+    "ChmaraX/herdr-nvim",
+    cond = in_herdr,
+    event = "VeryLazy",
+    cmd = "Herdr",
+    -- Only annotations and references; the sidebar is a separate Herdr plugin.
+    opts = {
+      prefix = "<leader>a",
+      keymaps = true,
+      clear_after_send = true,
+    },
+  },
+  {
+    "rawnly/rex.nvim",
+    main = "rex-nvim",
+    cond = in_rex,
+    event = "VeryLazy",
+    cmd = "Rex",
+    opts = {
+      prefix = "<leader>a",
+      keymaps = true,
+      clear_after_send = true,
+    },
+  },
+  {
+    "folke/which-key.nvim",
+    optional = true,
+    opts = {
+      spec = (in_herdr or in_rex) and {
+        { "<leader>a", group = "agent", mode = { "n", "x" } },
+      } or {},
     },
   },
 }
