@@ -1,3 +1,11 @@
+local function note_id(title)
+  local name = (title or ""):gsub(" ", "-"):gsub("[^A-Za-z0-9-]", ""):lower()
+  if name == "" then
+    return require("obsidian.builtin").zettel_id()
+  end
+  return name
+end
+
 return {
   {
     "obsidian-nvim/obsidian.nvim",
@@ -18,11 +26,8 @@ return {
         enable = false,
       },
       picker = {
-        name = "snacks.pick",
+        name = "snacks.picker",
       },
-      -- completion = {
-      --   blink = true,
-      -- },
       workspaces = {
         {
           name = "personal",
@@ -34,14 +39,7 @@ return {
         customizations = {
           default = {
             notes_subdir = "00-inbox",
-            note_id_func = function(title)
-              if title == nil then
-                return nil
-              end
-
-              local name = title:gsub(" ", "-"):gsub("[^A-Za-z0-9-]", ""):lower()
-              return name -- "Hulk Hogan" → "hulk-hogan"
-            end,
+            note_id_func = note_id,
           },
         },
       },
@@ -51,14 +49,7 @@ return {
       note = {
         template = "default.md",
       },
-      note_id_func = function(title)
-        if title == nil then
-          return nil
-        end
-
-        local name = title:gsub(" ", "-"):gsub("[^A-Za-z0-9-]", ""):lower()
-        return name -- "Hulk Hogan" → "hulk-hogan"
-      end,
+      note_id_func = note_id,
       callbacks = {
         enter_note = function(note)
           local map = vim.keymap.set
@@ -69,10 +60,6 @@ return {
           map("n", "<leader>on", "<cmd>Obsidian new<cr>", {
             buffer = note.bufnr,
             desc = "New",
-          })
-          map("n", "<leader>oc", "<cmd>Obsidian toggle_checkbox<cr>", {
-            buffer = note.bufnr,
-            desc = "Toggle checkbox",
           })
           map("n", "<leader>oc", "<cmd>Obsidian toggle_checkbox<cr>", {
             buffer = note.bufnr,

@@ -8,6 +8,7 @@ local in_rex = not in_herdr and vim.env.REX_SESSION ~= nil and vim.env.REX_SESSI
 
 local disabled_filetypes = {
   "bigfile",
+  "harpoon",
   "snacks_input",
   "snacks_notif",
   "snacks_picker_input",
