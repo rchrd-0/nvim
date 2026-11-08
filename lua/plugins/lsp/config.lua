@@ -14,6 +14,13 @@ return {
         underline = true,
       },
       servers = {
+        astro = {
+          on_attach = function(client)
+            -- Keep formatting in Conform so it requires a project config.
+            client.server_capabilities.documentFormattingProvider = false
+            client.server_capabilities.documentRangeFormattingProvider = false
+          end,
+        },
         ["*"] = {
           keys = {
             {
@@ -23,18 +30,6 @@ return {
               desc = "Signature Help (toggle)",
               has = "signatureHelp",
             },
-            -- { "<C-k>", false, mode = "i" },
-            --     { "<leader>e", vim.diagnostic.open_float, desc = "Line Diagnostics" },
-            --     {
-            --       "<leader>rn",
-            --       function()
-            --         local inc_rename = require("inc_rename")
-            --         return ":" .. inc_rename.config.cmd_name .. " " .. vim.fn.expand("<cword>")
-            --       end,
-            --       expr = true,
-            --       desc = "Rename (inc-rename.nvim)",
-            --       has = "rename",
-            --     },
           },
         },
         vtsls = {
@@ -47,7 +42,6 @@ return {
             "typescript.tsx",
             "tsx",
             "vue",
-            -- "svelte",
           },
           settings = {
             typescript = {
@@ -80,58 +74,12 @@ return {
             },
           },
         },
-        -- oxlint = {
-        --   filetypes = {
-        --     "javascript",
-        --     "javascriptreact",
-        --     "javascript.jsx",
-        --     "typescript",
-        --     "typescriptreact",
-        --     "typescript.tsx",
-        --     "vue",
-        --   },
-        -- },
         cssls = {
           settings = {
             css = { validate = true, lint = { unknownAtRules = "ignore" } },
             scss = { validate = true, lint = { unknownAtRules = "ignore" } },
           },
         },
-        tailwindcss = {
-          filetypes = {
-            "astro",
-            "javascript",
-            "javascriptreact",
-            "javascript.jsx",
-            "typescript",
-            "typescriptreact",
-            "typescript.tsx",
-            "vue",
-            "html",
-            "svelte",
-          },
-          settings = {
-            tailwindCSS = {
-              includeLanguages = {
-                elixir = "html-eex",
-                eelixir = "html-eex",
-                heex = "html-eex",
-              },
-              classAttributes = {
-                "class",
-                "className",
-                "class:list",
-                "classList",
-                "ngClass",
-                ".*ClassName",
-                "tw.*",
-                "ping",
-              },
-              classFunctions = { "cn", "clsx", "cva" },
-            },
-          },
-        },
-        solidity_ls_nomicfoundation = {},
       },
     },
   },

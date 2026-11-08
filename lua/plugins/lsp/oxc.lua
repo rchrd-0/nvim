@@ -18,20 +18,14 @@ local function find_config(directory, field)
 end
 
 local function project_command(name, directory)
-  local modules =
-    vim.fs.find("node_modules", { path = directory, upward = true, type = "directory", limit = math.huge })
-  for _, path in ipairs(modules) do
-    local command = vim.fs.joinpath(path, ".bin", name)
-    if vim.fn.executable(command) == 1 then
-      return command
-    end
-  end
-  return name
+  local modules = vim.fs.find(function(entry, path)
+    return entry == "node_modules" and vim.fn.executable(vim.fs.joinpath(path, entry, ".bin", name)) == 1
+  end, { path = directory, upward = true, type = "directory" })[1]
+  return modules and vim.fs.joinpath(modules, ".bin", name) or name
 end
 
 local function server_options(name, field)
   return {
-    enabled = true,
     mason = false,
     workspace_required = true,
     root_dir = function(bufnr, on_dir)
@@ -50,10 +44,10 @@ local function server_options(name, field)
     end,
     before_init = function(params, config)
       local key = field == "fmt" and "fmt.configPath" or "configPath"
-      local settings = vim.deepcopy(config.settings or {})
-      settings[key] = assert(find_config(config.root_dir, field), name .. " config not found")
       params.initializationOptions = vim.tbl_deep_extend("force", params.initializationOptions or {}, {
-        settings = settings,
+        settings = vim.tbl_extend("force", config.settings or {}, {
+          [key] = assert(find_config(config.root_dir, field), name .. " config not found"),
+        }),
       })
     end,
   }
@@ -77,19 +71,20 @@ local function fix_oxlint_on_save(bufnr)
   end
 end
 
-vim.api.nvim_create_autocmd("BufWritePre", {
-  group = vim.api.nvim_create_augroup("oxlint_fix_on_save", { clear = true }),
-  callback = function(args)
-    fix_oxlint_on_save(args.buf)
-  end,
-})
-
 local oxlint = server_options("oxlint", "lint")
 oxlint.settings = { run = "onType", fixKind = "safe_fix", typeAware = true }
 
 return {
   {
     "neovim/nvim-lspconfig",
+    init = function()
+      vim.api.nvim_create_autocmd("BufWritePre", {
+        group = vim.api.nvim_create_augroup("oxlint_fix_on_save", { clear = true }),
+        callback = function(args)
+          fix_oxlint_on_save(args.buf)
+        end,
+      })
+    end,
     opts = {
       servers = {
         oxlint = oxlint,
