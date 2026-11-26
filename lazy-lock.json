@@ -43,7 +43,7 @@
   "persistence.nvim": { "branch": "main", "commit": "b20b2a7887bd39c1a356980b45e03250f3dce49c" },
   "plenary.nvim": { "branch": "master", "commit": "74b06c6c75e4eeb3108ec01852001636d85a932b" },
   "render-markdown.nvim": { "branch": "main", "commit": "8e8795368391036643b622875a6da6a51bcd33f4" },
-  "rex.nvim": { "branch": "main", "commit": "02ad3b3e12d6600806a25597b52344b6770f845c" },
+  "rex.nvim": { "branch": "main", "commit": "2e5faef0b79173c082175fadb3049347b41c6e51" },
   "rose-pine": { "branch": "main", "commit": "ff483051a47e27d84bdef47703538df1ed9f4a47" },
   "smart-splits-backend-herdr": { "branch": "main", "commit": "da1e50ae7bec7a7c2781aaf5a531eff350bdab20" },
   "smart-splits-backend-rex": { "branch": "master", "commit": "13950be0566162a54d8e5225dadf6de2399e2ea4" },

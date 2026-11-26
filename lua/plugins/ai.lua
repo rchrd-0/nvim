@@ -4,7 +4,7 @@ local suggestion_provider = vim.g.suggestion_provider
 
 local in_herdr = vim.env.HERDR_ENV == "1"
 -- Prefer Herdr if both markers are inherited from nested terminal sessions.
-local in_rex = not in_herdr and vim.env.REX_SESSION ~= nil and vim.env.REX_SESSION ~= ""
+local in_rex = not in_herdr and (vim.env.REX_BLOCK or "") ~= ""
 
 local disabled_filetypes = {
   "bigfile",
@@ -243,6 +243,19 @@ return {
     cond = in_rex,
     event = "VeryLazy",
     cmd = "Rex",
+    config = function(_, opts)
+      -- rex.nvim's RPC client needs the socket, which Rex may leave unset.
+      if (vim.env.REX_SERVER or "") == "" and vim.fn.executable("rex") == 1 then
+        local result = vim.system({ "rex", "--autostart=false", "whoami", "--json" }, { text = true }):wait(1000)
+        if result.code == 0 then
+          local ok, info = pcall(vim.json.decode, result.stdout)
+          if ok and type(info) == "table" and type(info.endpoint) == "string" then
+            vim.env.REX_SERVER = info.endpoint
+          end
+        end
+      end
+      require("rex-nvim").setup(opts)
+    end,
     opts = {
       prefix = "<leader>a",
       keymaps = true,
